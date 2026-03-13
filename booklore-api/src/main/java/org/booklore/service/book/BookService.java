@@ -303,7 +303,7 @@ public class BookService {
         }
     }
 
-    public ResponseEntity<Resource> downloadBook(Long bookId) {
+    public ResponseEntity<?> downloadBook(Long bookId) {
         return bookDownloadService.downloadBook(bookId);
     }
 

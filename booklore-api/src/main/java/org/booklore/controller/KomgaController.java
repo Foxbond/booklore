@@ -170,7 +170,7 @@ public class KomgaController {
 
     @Operation(summary = "Download book file")
     @GetMapping("/v1/books/{bookId}/file")
-    public ResponseEntity<Resource> downloadBook(
+    public ResponseEntity<?> downloadBook(
             @Parameter(description = "Book ID") @PathVariable Long bookId) {
         opdsBookService.validateBookContentAccess(bookId, getOpdsUserId());
         return bookService.downloadBook(bookId);

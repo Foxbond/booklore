@@ -21,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.FileSystemUtils;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.io.File;
 import java.io.IOException;
@@ -50,7 +51,7 @@ public class BookDownloadService {
     private final CbxConversionService cbxConversionService;
     private final AppSettingService appSettingService;
 
-    public ResponseEntity<Resource> downloadBook(Long bookId) {
+    public ResponseEntity<?> downloadBook(Long bookId) {
         try {
             BookEntity bookEntity = bookRepository.findById(bookId)
                     .orElseThrow(() -> ApiError.BOOK_NOT_FOUND.createException(bookId));
@@ -94,7 +95,7 @@ public class BookDownloadService {
         }
     }
 
-    public ResponseEntity<Resource> downloadBookFile(Long bookId, Long fileId) {
+    public ResponseEntity<?> downloadBookFile(Long bookId, Long fileId) {
         try {
             BookFileEntity bookFileEntity = bookFileRepository.findById(fileId)
                     .orElseThrow(() -> ApiError.FILE_NOT_FOUND.createException(fileId));
@@ -317,40 +318,35 @@ public class BookDownloadService {
         }
     }
 
-    private ResponseEntity<Resource> downloadFolderAsZip(Path folderPath, String folderName) throws IOException {
-        java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
-
-        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
-            // Get all files in the folder, sorted by name
-            List<Path> files = Files.list(folderPath)
-                    .filter(Files::isRegularFile)
-                    .sorted(Comparator.comparing(p -> p.getFileName().toString()))
-                    .toList();
-
-            for (Path audioFile : files) {
-                ZipEntry entry = new ZipEntry(audioFile.getFileName().toString());
-                zos.putNextEntry(entry);
-                Files.copy(audioFile, zos);
-                zos.closeEntry();
-            }
-        }
-
-        byte[] zipBytes = baos.toByteArray();
-        Resource resource = new org.springframework.core.io.ByteArrayResource(zipBytes);
-
+    private ResponseEntity<StreamingResponseBody> downloadFolderAsZip(Path folderPath, String folderName) throws IOException {
         String zipFileName = folderName + ".zip";
         String encodedFilename = URLEncoder.encode(zipFileName, StandardCharsets.UTF_8).replace("+", "%20");
         String fallbackFilename = NON_ASCII_PATTERN.matcher(zipFileName).replaceAll("_");
         String contentDisposition = String.format("attachment; filename=\"%s\"; filename*=UTF-8''%s",
                 fallbackFilename, encodedFilename);
 
+        StreamingResponseBody body = outputStream -> {
+            try (ZipOutputStream zos = new ZipOutputStream(outputStream)) {
+                List<Path> files = Files.list(folderPath)
+                        .filter(Files::isRegularFile)
+                        .sorted(Comparator.comparing(p -> p.getFileName().toString()))
+                        .toList();
+
+                for (Path audioFile : files) {
+                    ZipEntry entry = new ZipEntry(audioFile.getFileName().toString());
+                    zos.putNextEntry(entry);
+                    Files.copy(audioFile, zos);
+                    zos.closeEntry();
+                }
+            }
+        };
+
         return ResponseEntity.ok()
                 .contentType(MediaType.valueOf("application/zip"))
                 .header(HttpHeaders.CONTENT_DISPOSITION, contentDisposition)
-                .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(zipBytes.length))
                 .header(HttpHeaders.CACHE_CONTROL, "no-cache, no-store, must-revalidate")
                 .header(HttpHeaders.PRAGMA, "no-cache")
                 .header(HttpHeaders.EXPIRES, "0")
-                .body(resource);
+                .body(body);
     }
 }
