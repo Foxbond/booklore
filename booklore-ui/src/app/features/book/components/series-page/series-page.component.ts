@@ -31,6 +31,7 @@ import {animate, style, transition, trigger} from "@angular/animations";
 import {AfterViewChecked, Component, ElementRef, inject, OnDestroy, ViewChild} from '@angular/core';
 import {BookCardOverlayPreferenceService} from '../book-browser/book-card-overlay-preference.service';
 import {UrlHelperService} from '../../../../shared/service/url-helper.service';
+import DOMPurify from 'dompurify';
 
 interface ReadStatusSegment {
   status: ReadStatus;
@@ -200,7 +201,7 @@ export class SeriesPageComponent implements OnDestroy, AfterViewChecked {
   );
 
   firstDescription$: Observable<string> = this.firstBookWithDesc$.pipe(
-    map((b) => b.metadata?.description || "")
+    map((b) => b.metadata?.description ? DOMPurify.sanitize(b.metadata.description) : "")
   );
 
   seriesReadStatus$: Observable<ReadStatus> = this.filteredBooks$.pipe(

@@ -9,6 +9,7 @@ import {BookService} from '../../../../../book/service/book.service';
 import {BookState} from '../../../../../book/model/state/book-state.model';
 import {Book, ReadStatus} from '../../../../../book/model/book.model';
 import {TranslocoDirective, TranslocoService} from '@jsverse/transloco';
+import DOMPurify from 'dompurify';
 
 interface AuthorStats {
   name: string;
@@ -571,14 +572,14 @@ export class AuthorUniverseChartComponent implements OnInit, OnDestroy {
     const ratingLine = this.t.translate('statsLibrary.authorUniverse.tooltipAvgRating', {rating: ratingText});
     const readLine = this.t.translate('statsLibrary.authorUniverse.tooltipRead', {read: stats.readCount, total: stats.bookCount, percent: Math.round(stats.completionRate)});
 
-    tooltipEl.innerHTML = `
+    tooltipEl.innerHTML = DOMPurify.sanitize(`
       <div style="color:#fff;font-size:14px;font-weight:700;margin-bottom:6px">${stats.name}</div>
       <div style="color:rgba(255,255,255,0.9);font-size:12px;line-height:1.6">${booksLine}</div>
       <div style="color:rgba(255,255,255,0.9);font-size:12px;line-height:1.6">${pagesLine}</div>
       <div style="color:rgba(255,255,255,0.9);font-size:12px;line-height:1.6">${ratingLine}</div>
       <div style="color:rgba(255,255,255,0.9);font-size:12px;line-height:1.6">${readLine}</div>
       ${categoriesHtml}
-    `;
+    `);
 
     const canvasRect = chart.canvas.getBoundingClientRect();
     tooltipEl.style.opacity = '1';

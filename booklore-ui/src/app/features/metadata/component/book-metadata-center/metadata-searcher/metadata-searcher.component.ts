@@ -17,6 +17,7 @@ import {MetadataPickerComponent} from '../metadata-picker/metadata-picker.compon
 import {BookMetadataService} from '../../../../book/service/book-metadata.service';
 import {Tooltip} from 'primeng/tooltip';
 import {TranslocoDirective} from '@jsverse/transloco';
+import DOMPurify from 'dompurify';
 
 @Component({
   selector: 'app-metadata-searcher',
@@ -447,32 +448,36 @@ export class MetadataSearcherComponent implements OnInit, OnDestroy, OnChanges {
   }
 
   buildProviderLink(metadata: BookMetadata): string {
+    let html: string;
     if (metadata.asin) {
-      return `<a href="https://www.amazon.com/dp/${metadata.asin}" target="_blank">Amazon</a>`;
+      html = `<a href="https://www.amazon.com/dp/${metadata.asin}" target="_blank">Amazon</a>`;
     } else if (metadata.goodreadsId) {
-      return `<a href="https://www.goodreads.com/book/show/${metadata.goodreadsId}" target="_blank">Goodreads</a>`;
+      html = `<a href="https://www.goodreads.com/book/show/${metadata.goodreadsId}" target="_blank">Goodreads</a>`;
     } else if (metadata.googleId) {
-      return `<a href="https://books.google.com/books?id=${metadata.googleId}" target="_blank">Google</a>`;
+      html = `<a href="https://books.google.com/books?id=${metadata.googleId}" target="_blank">Google</a>`;
     } else if (metadata.hardcoverId) {
-      return `<a href="https://hardcover.app/books/${metadata.hardcoverId}" target="_blank">Hardcover</a>`;
+      html = `<a href="https://hardcover.app/books/${metadata.hardcoverId}" target="_blank">Hardcover</a>`;
     } else if (metadata['doubanId']) {
-      return `<a href="https://book.douban.com/subject/${metadata['doubanId']}" target="_blank">Douban</a>`;
+      html = `<a href="https://book.douban.com/subject/${metadata['doubanId']}" target="_blank">Douban</a>`;
     } else if (metadata['lubimyczytacId']) {
-      return `<a href="https://lubimyczytac.pl/ksiazka/${metadata['lubimyczytacId']}/ksiazka" target="_blank">Lubimyczytac</a>`;
+      html = `<a href="https://lubimyczytac.pl/ksiazka/${metadata['lubimyczytacId']}/ksiazka" target="_blank">Lubimyczytac</a>`;
     } else if (metadata.comicvineId) {
       if (metadata.externalUrl) {
-        return `<a href="${metadata.externalUrl}" target="_blank">Comicvine</a>`;
+        html = `<a href="${metadata.externalUrl}" target="_blank">Comicvine</a>`;
+      } else {
+        html = `<a href="https://comicvine.gamespot.com/4050-${metadata.comicvineId}/" target="_blank">Comicvine</a>`;
       }
-      return `<a href="https://comicvine.gamespot.com/4050-${metadata.comicvineId}/" target="_blank">Comicvine</a>`;
     } else if (metadata.ranobedbId) {
-      return `<a href="https://ranobedb.org/book/${metadata.ranobedbId}" target="_blank">RanobeDB</a>`;
+      html = `<a href="https://ranobedb.org/book/${metadata.ranobedbId}" target="_blank">RanobeDB</a>`;
     } else if (metadata.audibleId) {
-      return `<a href="https://www.audible.com/pd/${metadata.audibleId}" target="_blank">Audible</a>`;
+      html = `<a href="https://www.audible.com/pd/${metadata.audibleId}" target="_blank">Audible</a>`;
     } else if (metadata.externalUrl) {
       const providerName = metadata.provider || 'Link';
-      return `<a href="${metadata.externalUrl}" target="_blank">${providerName}</a>`;
+      html = `<a href="${metadata.externalUrl}" target="_blank">${providerName}</a>`;
+    } else {
+      throw new Error("No provider ID found in metadata.");
     }
-    throw new Error("No provider ID found in metadata.");
+    return DOMPurify.sanitize(html, {ALLOWED_TAGS: ['a'], ALLOWED_ATTR: ['href', 'target']});
   }
 
   trackByMetadata(index: number, metadata: BookMetadata): string {
