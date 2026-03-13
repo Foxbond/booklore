@@ -7,7 +7,7 @@ app:
     # Comma-separated list of allowed CORS origins.
     # Leave empty (default) to allow same-origin requests only.
     # Example: ALLOWED_ORIGINS=https://app.example.com,https://mobile.example.com
-    allowed-origins: ${ALLOWED_ORIGINS:*}
+    allowed-origins: ${ALLOWED_ORIGINS:}
 
   remote-auth:
     enabled: ${REMOTE_AUTH_ENABLED:false}
@@ -53,7 +53,7 @@ spring:
   datasource:
     url: ${DATABASE_URL:jdbc:mariadb://${DATABASE_HOST:${DB_HOST:mariadb}}:${DATABASE_PORT:3306}/${DATABASE_NAME:booklore}?createDatabaseIfNotExist=true&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}
     username: ${DATABASE_USERNAME:root}
-    password: ${DATABASE_PASSWORD:${MYSQL_ROOT_PASSWORD}}
+    password: ${DATABASE_PASSWORD:${MYSQL_ROOT_PASSWORD:}}
     hikari:
       pool-name: BookloreHikariPool
       max-lifetime: 580000         # 9.6 minutes (avoid DB-side connection cuts)
