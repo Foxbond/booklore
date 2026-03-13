@@ -37,33 +37,42 @@ public class KoreaderAuthFilter extends OncePerRequestFilter {
         String username = request.getHeader("x-auth-user");
         String key = request.getHeader("x-auth-key");
 
-        if (username != null && key != null) {
-            koreaderUserRepository.findByUsername(username).ifPresentOrElse(user -> {
-                if (user.getPasswordMD5().equalsIgnoreCase(key)) {
-                    Long bookLoreUserId = null;
-                    if (user.getBookLoreUser() != null) {
-                        bookLoreUserId = user.getBookLoreUser().getId();
-                    }
-
-                    UserDetails userDetails = new KoreaderUserDetails(
-                            user.getUsername(),
-                            user.getPasswordMD5(),
-                            user.isSyncEnabled(),
-                            user.isSyncWithBookloreReader(),
-                            bookLoreUserId,
-                            List.of(new SimpleGrantedAuthority("ROLE_USER"))
-                    );
-
-                    UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
-
-                    SecurityContextHolder.getContext().setAuthentication(auth);
-                } else {
-                    log.warn("KOReader auth failed: password mismatch for user '{}'", username);
-                }
-            }, () -> log.warn("KOReader user '{}' not found", username));
-        } else {
+        if (username == null || key == null) {
             log.warn("Missing KOReader headers");
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication failed");
+            return;
         }
+
+        var userOpt = koreaderUserRepository.findByUsername(username);
+        if (userOpt.isEmpty()) {
+            log.warn("KOReader user '{}' not found", username);
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication failed");
+            return;
+        }
+
+        var user = userOpt.get();
+        if (!user.getPasswordMD5().equalsIgnoreCase(key)) {
+            log.warn("KOReader auth failed: password mismatch for user '{}'", username);
+            response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Authentication failed");
+            return;
+        }
+
+        Long bookLoreUserId = null;
+        if (user.getBookLoreUser() != null) {
+            bookLoreUserId = user.getBookLoreUser().getId();
+        }
+
+        UserDetails userDetails = new KoreaderUserDetails(
+                user.getUsername(),
+                user.getPasswordMD5(),
+                user.isSyncEnabled(),
+                user.isSyncWithBookloreReader(),
+                bookLoreUserId,
+                List.of(new SimpleGrantedAuthority("ROLE_USER"))
+        );
+
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
+        SecurityContextHolder.getContext().setAuthentication(auth);
 
         chain.doFilter(request, response);
     }
